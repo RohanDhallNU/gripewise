@@ -2,30 +2,62 @@ import hashlib
 import time
 import pandas as pd
 import streamlit as st
-import fanpulse_core as fc
+import gripewise_core as fc
 
-st.set_page_config(page_title="FanPulse", page_icon="📈", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Gripewise · Turn gripes into fixes", page_icon="💬", layout="wide",
+                   initial_sidebar_state="expanded")
 
-INK, TEAL, AMBER, ALARM, SLATE, PAPER = "#172033", "#0E7C7B", "#C98A1E", "#C23B4E", "#5E6A7D", "#F6F8FA"
+INK, TEAL, AMBER, ALARM, SLATE, PAPER = "#12302F", "#0E7C7B", "#C98A1E", "#C23B4E", "#5E7070", "#F7F4EE"
+HIGHLIGHT, MIST = "#F5B82E", "#EEF3F2"
+
+LOGO = f"""<svg width="{{s}}" height="{{s}}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<path d="M24.5 64 L13 90 L41 74.5 Z" fill="{{c}}"/>
+<path d="M70.7 23.9 A31 31 0 1 0 81 47" fill="none" stroke="{{c}}" stroke-width="15" stroke-linecap="round"/>
+<rect x="50" y="39.5" width="33" height="15" rx="7.5" fill="{HIGHLIGHT}" transform="skewX(-10) translate(8 0)"/></svg>"""
+
+
+def logo(size=40, color=TEAL):
+    return LOGO.replace("{s}", str(size)).replace("{c}", color)
+
+
 st.markdown(f"""
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea {{ font-family: 'Manrope', system-ui, sans-serif; }}
-.block-container {{ padding-top: 4.5rem; max-width: 1100px; }}
-h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
-.fp-title {{ font-size: 2.6rem; font-weight: 800; color: {INK}; margin: 0; line-height: 1.05; }}
-.fp-title span {{ color: {TEAL}; }}
+html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea {{ font-family: 'Inter', system-ui, sans-serif; }}
+.block-container {{ padding-top: 3.4rem; max-width: 1120px; }}
+h1, h2, h3 {{ font-family: 'Poppins', sans-serif; color: {INK}; letter-spacing: -0.01em; }}
+[data-testid="stSidebar"] {{ background: {MIST}; }}
+.gw-bar {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }}
+.gw-brand {{ display: flex; align-items: center; gap: 10px; font: 700 1.55rem 'Poppins', sans-serif; color: {INK}; letter-spacing: -0.03em; }}
+.gw-brand .dot {{ position: relative; }}
+.gw-brand .dot::after {{ content: ""; position: absolute; left: 50%; top: .12em; width: .3em; height: .16em; background: {HIGHLIGHT};
+  border-radius: 2px; transform: translateX(-50%) skewX(-12deg); }}
+.gw-links a {{ color: {INK} !important; text-decoration: none; font-weight: 600; font-size: .9rem; margin-left: 18px;
+  padding: 7px 14px; border-radius: 999px; border: 1px solid #D6DEDC; background: #fff; }}
+.gw-links a:hover {{ border-color: {TEAL}; color: {TEAL} !important; }}
+.gw-hero {{ position: relative; overflow: hidden; border-radius: 26px; padding: 44px 46px 40px; margin-bottom: 26px;
+  background: radial-gradient(120% 140% at 100% 0%, #FFFFFF 0%, {MIST} 45%, #DCE7E5 100%); border: 1px solid #DCE5E3; }}
+.gw-hero .eyebrow {{ font: 600 .78rem 'Inter'; letter-spacing: .2em; text-transform: uppercase; color: {TEAL}; }}
+.gw-hero h1 {{ font: 800 3rem/1.06 'Poppins', sans-serif; color: {INK}; letter-spacing: -0.035em; margin: 12px 0 14px; max-width: 15ch; padding: 0; }}
+.gw-hero mark {{ background: {HIGHLIGHT}; color: {INK}; padding: 0 .18em; border-radius: 10px; }}
+.gw-hero p {{ color: #3E5455; font-size: 1.08rem; line-height: 1.55; max-width: 56ch; margin: 0; }}
+.gw-hero .chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }}
+.gw-hero .chips span {{ background: rgba(255,255,255,.75); border: 1px solid #D6DEDC; border-radius: 999px; padding: 5px 13px;
+  font-size: .85rem; color: {INK}; font-weight: 500; }}
+.gw-hero .art {{ position: absolute; right: -30px; top: 50%; transform: translateY(-50%); opacity: .95; }}
+.gw-bubble {{ position: absolute; border-radius: 22px 22px 22px 6px; background: #C9D3D1; }}
+.fp-title {{ display: none; }}
 .fp-sub {{ color: {SLATE}; font-size: 1.05rem; max-width: 62ch; margin: .4rem 0 1.4rem; }}
 .fp-steps {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 18px; }}
 .fp-step {{ border-top: 3px solid {TEAL}; padding: 12px 4px 0; }}
-.fp-step b {{ display: block; color: {INK}; font-size: 1rem; margin-bottom: 4px; }}
+.fp-step b {{ display: block; color: {INK}; font-size: 1rem; margin-bottom: 4px; font-family: 'Poppins', sans-serif; }}
 .fp-step span {{ color: {SLATE}; font-size: .92rem; }}
-.fp-fix {{ background: {INK}; color: #fff; border-radius: 14px; padding: 22px 26px; margin: 6px 0 18px; }}
-.fp-fix .lbl {{ color: #8FD3CF; font-weight: 700; font-size: .9rem; }}
-.fp-fix .ttl {{ font-size: 1.7rem; font-weight: 800; margin: 4px 0 8px; line-height: 1.2; }}
-.fp-fix .why {{ color: #D5DBE5; font-size: 1rem; max-width: 70ch; }}
+.fp-fix {{ background: {INK}; color: #fff; border-radius: 18px; padding: 24px 28px; margin: 6px 0 18px; border-left: 8px solid {HIGHLIGHT}; }}
+.fp-fix .lbl {{ color: {HIGHLIGHT}; font-weight: 700; font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; }}
+.fp-fix .ttl {{ font: 800 1.75rem/1.2 'Poppins', sans-serif; margin: 6px 0 8px; }}
+.fp-fix .why {{ color: #D5E0DC; font-size: 1rem; max-width: 70ch; }}
 .fp-fix .step {{ margin-top: 12px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 10px 14px; }}
-.fp-head {{ font-size: 1.15rem; font-weight: 700; color: {INK}; margin: 0 0 12px; }}
+.fp-head {{ font-size: 1.15rem; font-weight: 700; color: {INK}; margin: 0 0 12px; font-family: 'Poppins', sans-serif; }}
 .fp-pain {{ border-left: 4px solid {TEAL}; padding: 6px 0 6px 14px; margin: 0 0 16px; }}
 .fp-pain .t {{ font-weight: 800; color: {INK}; font-size: 1.05rem; }}
 .fp-pain .m {{ color: {SLATE}; font-size: .9rem; margin: 2px 0 4px; }}
@@ -35,11 +67,14 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 .fp-note {{ color: {SLATE}; font-size: .88rem; }}
 .fp-err {{ border-left: 4px solid {ALARM}; background: #FFF6F7; border-radius: 0 12px 12px 0; padding: 14px 18px; }}
 .fp-err b {{ color: {ALARM}; display: block; font-size: 1.05rem; margin-bottom: 4px; }}
-.fp-preview {{ border: 1px dashed #B9C3D1; border-radius: 16px; padding: 14px; margin: 14px 0 16px; opacity: .92; }}
+.fp-preview {{ border: 1px dashed #B9C9C6; border-radius: 18px; padding: 16px; margin: 14px 0 16px; background: #FCFBF8; }}
 .fp-preview .tag {{ color: {SLATE}; font-weight: 700; font-size: .85rem; }}
 .fp-mini {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }}
 .fp-mini span {{ background: {PAPER}; border: 1px solid #E3E8EF; border-radius: 999px; padding: 4px 12px; font-size: .85rem; color: {INK}; }}
-@media (max-width: 760px) {{ .fp-steps {{ grid-template-columns: 1fr; }} .fp-title {{ font-size: 2rem; }} }}
+.gw-foot {{ margin-top: 40px; padding-top: 16px; border-top: 1px solid #E3E8E7; color: {SLATE}; font-size: .85rem; }}
+.gw-foot a {{ color: {TEAL} !important; }}
+@media (max-width: 760px) {{ .fp-steps {{ grid-template-columns: 1fr; }} .gw-hero {{ padding: 30px 24px; }}
+  .gw-hero h1 {{ font-size: 2.1rem; }} .gw-hero .art {{ display: none; }} .gw-links {{ display: none; }} }}
 </style>""", unsafe_allow_html=True)
 
 
@@ -63,14 +98,24 @@ def show_error(msg, fix=""):
 
 
 # ---------------------------------------------------------------- header
-st.markdown('<div class="fp-title">Fan<span>Pulse</span></div>', unsafe_allow_html=True)
-st.markdown('<p class="fp-sub">Turn hundreds of app reviews into a ranked list of what is driving customers away, '
-            'so you know which problem to fix first.</p>', unsafe_allow_html=True)
+st.markdown(f"""<div class="gw-bar"><div class="gw-brand">{logo(38)}<span>gripew<span class="dot">ı</span>se</span></div>
+<div class="gw-links"><a href="https://gripewise.vercel.app" target="_blank">Website</a><a href="https://rohandhall.substack.com" target="_blank">Newsletter</a></div></div>
+<div class="gw-hero"><div class="art"><svg width="360" height="300" viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg">
+<g fill="#C9D3D1"><rect x="40" y="40" width="70" height="44" rx="20"/><rect x="250" y="20" width="60" height="38" rx="18"/>
+<rect x="10" y="150" width="56" height="34" rx="16"/><rect x="270" y="210" width="74" height="44" rx="20"/><rect x="120" y="240" width="50" height="30" rx="14"/></g>
+<rect x="200" y="96" width="70" height="42" rx="18" fill="{TEAL}"/><rect x="70" y="100" width="54" height="34" rx="15" fill="{INK}"/>
+<rect x="120" y="140" width="150" height="96" rx="34" fill="{HIGHLIGHT}"/><path d="M160 228 L146 268 L190 236 Z" fill="{HIGHLIGHT}"/></svg></div>
+<div class="eyebrow">AI review insights for consumer apps</div>
+<h1>Hundreds of reviews. <mark>One fix.</mark></h1>
+<p>Gripewise reads every app review, ranks problems by how often and how badly they hurt, and flags where the app breaks its own promises, so you know exactly what to fix first.</p>
+<div class="chips"><span>Fix-first ranking</span><span>Urgent case routing</span><span>Promise vs. reality</span><span>Competitor comparison</span></div>
+</div>""", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- sidebar inputs
 with st.sidebar:
+    st.markdown(f"<div class='gw-brand' style='font-size:1.2rem;margin-bottom:8px'>{logo(28)}<span>gripew<span class='dot'>ı</span>se</span></div>", unsafe_allow_html=True)
     st.header("Your reviews")
-    source = st.radio("Which reviews should FanPulse read?",
+    source = st.radio("Which reviews should Gripewise read?",
                       ["Sample: PrizePicks vs. Underdog (Oct 2026)", "Upload my own CSV"],
                       help="The sample is 180 real App Store reviews of PrizePicks and its competitor Underdog, collected in October 2026.")
     st.caption("Start with the sample. Upload only if you have your own app’s reviews saved as a CSV file.")
@@ -82,7 +127,7 @@ with st.sidebar:
                               help="One review per row. Needs a review text column and a 1–5 star rating column. "
                                    "Optional: app name, date, title.")
         st.download_button("Download a blank template", "app,date,rating,title,text\n",
-                           file_name="fanpulse_template.csv", mime="text/csv")
+                           file_name="gripewise_template.csv", mime="text/csv")
         if up is not None:
             raw, fname = up.getvalue(), up.name
 
@@ -90,7 +135,7 @@ reviews, headlines, notes, load_error = None, [], [], None
 if raw is not None:
     try:
         reviews, headlines, notes = fc.prepare(fc.load_csv(raw, fname))
-    except fc.FanPulseError as e:
+    except fc.GripewiseError as e:
         load_error = e
 
 with st.sidebar:
@@ -107,7 +152,7 @@ with st.sidebar:
                           value=min(120, top), step=10 if top >= 20 else 1,
                           help="Drag to choose. A new number means a fresh analysis, which takes 1–2 minutes.")
         news = st.text_area("Headlines about your brand (optional)", "\n".join(headlines), height=140,
-                            help="One per line. FanPulse compares what the brand promises in the news with what customers experience.")
+                            help="One per line. Gripewise compares what the brand promises in the news with what customers experience.")
         headlines = [h.strip() for h in news.splitlines() if h.strip()]
         go = st.button("Analyze reviews", type="primary", use_container_width=True)
     else:
@@ -140,7 +185,7 @@ if go or st.session_state.pop("run_now", False):
             bar.progress(min(done / max(total, 1), 1.0) * 0.85, text=f"{msg} ({int(time.time() - _start)}s)")
         try:
             cache[key] = fc.analyse(api_key, sample, headlines, my_app, competitor, progress)
-        except fc.FanPulseError as e:
+        except fc.GripewiseError as e:
             bar.empty()
             show_error(e.message, " " + e.fix)
             st.stop()
@@ -152,7 +197,7 @@ res = cache.get(st.session_state.get("key")) if st.session_state.get("key") == k
 if res is None:
     st.markdown("""<div class="fp-steps">
       <div class="fp-step"><b>1. Choose reviews</b><span>Use the sample, or upload a CSV of your own app’s reviews.</span></div>
-      <div class="fp-step"><b>2. Press Analyze reviews</b><span>FanPulse reads every review, sorts it by where customers get stuck, and double-checks unsure calls.</span></div>
+      <div class="fp-step"><b>2. Press Analyze reviews</b><span>Gripewise reads every review, sorts it by where customers get stuck, and double-checks unsure calls.</span></div>
       <div class="fp-step"><b>3. Get one clear answer</b><span>The problem to fix first, with real quotes, urgent cases and who should own them.</span></div>
     </div>""", unsafe_allow_html=True)
     if reviews is None:
@@ -168,7 +213,7 @@ if res is None:
           <div class="step"><b>Next step:</b> Audit the withdrawal queue and tell waiting customers how long it will take.</div></div>
           <div class="fp-mini"><span>Top 5 problems with real quotes</span><span>Urgent cases and who owns them</span><span>Brand promise vs. reality</span><span>You vs. a competitor</span><span>Tests to run next week</span></div>
         </div>""", unsafe_allow_html=True)
-        with st.expander("Preview the reviews FanPulse will read"):
+        with st.expander("Preview the reviews Gripewise will read"):
             st.dataframe(reviews[["app", "date", "rating", "title", "text"]].head(20), use_container_width=True, hide_index=True)
     for n in notes:
         st.caption(n)
@@ -259,7 +304,10 @@ with tabs[5]:
     out = table[["id", "app", "date", "rating", "title", "text", "funnel_stage", "theme", "sentiment", "severity",
                  "churn_risk", "urgent", "owner", "issue_summary", "evidence"]]
     d1, d2 = st.columns(2)
-    d1.download_button("Download tagged reviews (CSV)", out.to_csv(index=False), "fanpulse_tagged_reviews.csv", "text/csv",
+    d1.download_button("Download tagged reviews (CSV)", out.to_csv(index=False), "gripewise_tagged_reviews.csv", "text/csv",
                        use_container_width=True)
-    d2.download_button("Download summary (Markdown)", fc.report_markdown(stats, rep, audit), "fanpulse_summary.md",
+    d2.download_button("Download summary (Markdown)", fc.report_markdown(stats, rep, audit), "gripewise_summary.md",
                        "text/markdown", use_container_width=True)
+
+st.markdown('<div class="gw-foot">Built by Rohan Dhall · <a href="https://gripewise.vercel.app" target="_blank">gripewise.vercel.app</a> · '
+            '<a href="https://rohandhall.substack.com" target="_blank">Read the newsletter</a></div>', unsafe_allow_html=True)
