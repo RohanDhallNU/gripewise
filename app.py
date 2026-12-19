@@ -4,75 +4,89 @@ import pandas as pd
 import streamlit as st
 import gripewise_core as fc
 
-st.set_page_config(page_title="Gripewise · Turn gripes into fixes", page_icon="💬", layout="wide",
+st.set_page_config(page_title="Gripewise · Your race engineer for app reviews", page_icon="🏁", layout="wide",
                    initial_sidebar_state="expanded")
 
-INK, TEAL, AMBER, ALARM, SLATE, PAPER = "#12302F", "#0E7C7B", "#C98A1E", "#C23B4E", "#5E7070", "#F7F4EE"
-HIGHLIGHT, MIST = "#F5B82E", "#EEF3F2"
+# Brand: Pit Red, Carbon, Paddock White, Deep Rosso, Radio Yellow (F1 race-engineer identity)
+INK, TEAL, AMBER, ALARM, SLATE, PAPER = "#15151A", "#E10600", "#8B8B93", "#E10600", "#5A5A63", "#F4F1EC"
+HIGHLIGHT, MIST, ROSSO = "#FFD400", "#ECE7DF", "#8B0A14"
 
-LOGO = f"""<svg width="{{s}}" height="{{s}}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-<path d="M24.5 64 L13 90 L41 74.5 Z" fill="{{c}}"/>
-<path d="M70.7 23.9 A31 31 0 1 0 81 47" fill="none" stroke="{{c}}" stroke-width="15" stroke-linecap="round"/>
-<rect x="50" y="39.5" width="33" height="15" rx="7.5" fill="{HIGHLIGHT}" transform="skewX(-10) translate(8 0)"/></svg>"""
+LOGO = """<svg width="{s}" height="{s}" viewBox="0 0 110 100" xmlns="http://www.w3.org/2000/svg">
+<g transform="skewX(-14) translate(22 0)">
+<path d="M20 8 H96 V30 H44 V70 H70 V58 H58 V42 H96 V92 H20 Z" fill="{c}"/>
+<rect x="12" y="44" width="30" height="5" fill="#F4F1EC"/><rect x="12" y="55" width="30" height="5" fill="#F4F1EC"/>
+<rect x="70" y="42" width="14" height="16" fill="#E10600"/></g></svg>"""
 
 
-def logo(size=40, color=TEAL):
+def logo(size=40, color=INK):
     return LOGO.replace("{s}", str(size)).replace("{c}", color)
 
 
 st.markdown(f"""
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Titillium+Web:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea {{ font-family: 'Inter', system-ui, sans-serif; }}
+html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea {{ font-family: 'Titillium Web', system-ui, sans-serif; }}
 .block-container {{ padding-top: 3.4rem; max-width: 1120px; }}
-h1, h2, h3 {{ font-family: 'Poppins', sans-serif; color: {INK}; letter-spacing: -0.01em; }}
-[data-testid="stSidebar"] {{ background: {MIST}; }}
+h1, h2, h3 {{ font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; text-transform: uppercase; color: {INK}; letter-spacing: 0; }}
+.stApp {{ background: radial-gradient(120% 90% at 60% 20%, #F6F3EE 0%, #E4DED5 100%); }}
+.stButton > button[kind="primary"], .stDownloadButton > button {{ background: linear-gradient(180deg, #FF2A1A 0%, #E10600 55%, #B30500 100%); color: #fff; border: 0;
+  border-radius: 4px; font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; font-size: 1.05rem;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 16px -4px rgba(225,6,0,.5); transform: skewX(-8deg); transition: transform .2s, box-shadow .2s; }}
+.stButton > button[kind="primary"]:hover, .stDownloadButton > button:hover {{ transform: skewX(-8deg) translateY(-2px); box-shadow: 0 10px 24px -4px rgba(225,6,0,.6); color: #fff; }}
+[data-testid="stMetricValue"] {{ font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; }}
+[data-testid="stMetricLabel"] p {{ font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }}
+[data-testid="stSidebar"] {{ background: {PAPER}; border-right: 3px solid {INK}; }}
 .gw-bar {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }}
-.gw-brand {{ display: flex; align-items: center; gap: 10px; font: 700 1.55rem 'Poppins', sans-serif; color: {INK}; letter-spacing: -0.03em; }}
+.gw-brand {{ display: flex; align-items: center; gap: 8px; font: italic 800 1.7rem 'Barlow Condensed', sans-serif; color: {INK}; letter-spacing: .01em; text-transform: uppercase; }}
 .gw-brand .dot {{ position: relative; }}
 .gw-brand .dot::after {{ content: ""; position: absolute; left: 50%; top: .12em; width: .3em; height: .16em; background: {HIGHLIGHT};
   border-radius: 2px; transform: translateX(-50%) skewX(-12deg); }}
 .gw-links a {{ color: {INK} !important; text-decoration: none; font-weight: 600; font-size: .9rem; margin-left: 18px;
-  padding: 7px 14px; border-radius: 999px; border: 1px solid #D6DEDC; background: #fff; }}
-.gw-links a:hover {{ border-color: {TEAL}; color: {TEAL} !important; }}
-.gw-hero {{ position: relative; overflow: hidden; border-radius: 26px; padding: 44px 46px 40px; margin-bottom: 26px;
-  background: radial-gradient(120% 140% at 100% 0%, #FFFFFF 0%, {MIST} 45%, #DCE7E5 100%); border: 1px solid #DCE5E3; }}
-.gw-hero .eyebrow {{ font: 600 .78rem 'Inter'; letter-spacing: .2em; text-transform: uppercase; color: {TEAL}; }}
-.gw-hero h1 {{ font: 800 3rem/1.06 'Poppins', sans-serif; color: {INK}; letter-spacing: -0.035em; margin: 12px 0 14px; max-width: 15ch; padding: 0; }}
-.gw-hero mark {{ background: {HIGHLIGHT}; color: {INK}; padding: 0 .18em; border-radius: 10px; }}
-.gw-hero p {{ color: #3E5455; font-size: 1.08rem; line-height: 1.55; max-width: 56ch; margin: 0; }}
+  padding: 7px 14px; border-radius: 3px; border: 1px solid {INK}; background: #fff; }}
+.gw-links a:hover {{ background: {INK}; color: #fff !important; }}
+.gw-hero {{ position: relative; overflow: hidden; border-radius: 6px; padding: 44px 46px 40px; margin-bottom: 26px;
+  background: radial-gradient(120% 140% at 80% 10%, #FFFFFF 0%, {PAPER} 50%, #E4DED5 100%); border: 1px solid #DDD6CC; border-top: 4px solid {TEAL};
+  box-shadow: 0 1px 2px rgba(21,21,26,.06), 0 14px 30px -12px rgba(21,21,26,.18); }}
+.gw-hero .eyebrow {{ font: 700 .78rem 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: {ROSSO}; }}
+.gw-hero h1 {{ font: italic 800 3.6rem/1 'Barlow Condensed', sans-serif; text-transform: uppercase; color: {INK}; letter-spacing: 0; margin: 12px 0 14px; max-width: 16ch; padding: 0; }}
+.gw-hero mark {{ background: none; color: {TEAL}; padding: 0; }}
+.gw-hero p {{ color: #3C3C44; font-size: 1.08rem; line-height: 1.55; max-width: 56ch; margin: 0; }}
 .gw-hero .chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }}
-.gw-hero .chips span {{ background: rgba(255,255,255,.75); border: 1px solid #D6DEDC; border-radius: 999px; padding: 5px 13px;
-  font-size: .85rem; color: {INK}; font-weight: 500; }}
-.gw-hero .art {{ position: absolute; right: -30px; top: 50%; transform: translateY(-50%); opacity: .95; }}
+.gw-hero .chips span {{ background: #fff; border: 1px solid {INK}; border-radius: 2px; padding: 5px 12px; transform: skewX(-8deg);
+  font: 700 .74rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .08em; color: {INK}; }}
+.gw-hero .art {{ position: absolute; right: 28px; top: 50%; transform: translateY(-50%); opacity: .95; }}
 .gw-bubble {{ position: absolute; border-radius: 22px 22px 22px 6px; background: #C9D3D1; }}
 .fp-title {{ display: none; }}
 .fp-sub {{ color: {SLATE}; font-size: 1.05rem; max-width: 62ch; margin: .4rem 0 1.4rem; }}
 .fp-steps {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 18px; }}
-.fp-step {{ border-top: 3px solid {TEAL}; padding: 12px 4px 0; }}
-.fp-step b {{ display: block; color: {INK}; font-size: 1rem; margin-bottom: 4px; font-family: 'Poppins', sans-serif; }}
+.fp-step {{ border-top: 4px solid {TEAL}; padding: 14px 16px 14px; background: #fff; box-shadow: 0 10px 22px -12px rgba(21,21,26,.25); transition: transform .25s; }}
+.fp-step:hover {{ transform: translateY(-4px); }}
+.fp-step b {{ display: block; color: {INK}; font-size: 1.35rem; font-style: italic; font-weight: 800; text-transform: uppercase; margin-bottom: 4px; font-family: 'Barlow Condensed', sans-serif; }}
 .fp-step span {{ color: {SLATE}; font-size: .92rem; }}
-.fp-fix {{ background: {INK}; color: #fff; border-radius: 18px; padding: 24px 28px; margin: 6px 0 18px; border-left: 8px solid {HIGHLIGHT}; }}
-.fp-fix .lbl {{ color: {HIGHLIGHT}; font-weight: 700; font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; }}
-.fp-fix .ttl {{ font: 800 1.75rem/1.2 'Poppins', sans-serif; margin: 6px 0 8px; }}
-.fp-fix .why {{ color: #D5E0DC; font-size: 1rem; max-width: 70ch; }}
+.fp-fix {{ background: radial-gradient(circle at top right, rgba(225,6,0,.22), transparent 55%), linear-gradient(145deg, #23232B 0%, #15151A 55%, #0D0D11 100%);
+  color: #fff; border-radius: 6px; padding: 24px 28px; margin: 6px 0 18px; border-left: 8px solid {HIGHLIGHT};
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 40px -12px rgba(21,21,26,.5); }}
+.fp-fix .lbl {{ color: {HIGHLIGHT}; font: 700 .78rem 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; }}
+.fp-fix .ttl {{ font: italic 800 2.2rem/1.05 'Barlow Condensed', sans-serif; text-transform: uppercase; margin: 6px 0 8px; }}
+.fp-fix .why {{ color: #D2D2D8; font-size: 1rem; max-width: 70ch; }}
 .fp-fix .step {{ margin-top: 12px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 10px 14px; }}
-.fp-head {{ font-size: 1.15rem; font-weight: 700; color: {INK}; margin: 0 0 12px; font-family: 'Poppins', sans-serif; }}
-.fp-pain {{ border-left: 4px solid {TEAL}; padding: 6px 0 6px 14px; margin: 0 0 16px; }}
+.fp-head {{ font-size: 1.15rem; font-weight: 700; color: {INK}; margin: 0 0 12px; font-family: 'Barlow Condensed', sans-serif; }}
+.fp-pain {{ border-left: 4px solid {INK}; padding: 6px 0 6px 14px; margin: 0 0 16px; }}
 .fp-pain .t {{ font-weight: 800; color: {INK}; font-size: 1.05rem; }}
 .fp-pain .m {{ color: {SLATE}; font-size: .9rem; margin: 2px 0 4px; }}
-.fp-pain .q {{ color: #3B4658; font-style: italic; font-size: .93rem; }}
-.fp-urgent {{ border-left: 4px solid {ALARM}; background: #FFF6F7; border-radius: 0 10px 10px 0; padding: 10px 14px; margin-bottom: 10px; }}
+.fp-pain.p1 {{ border-left-color: {TEAL}; }}
+.fp-pain .q {{ color: #3C3C44; font-style: italic; font-size: .93rem; }}
+.fp-urgent {{ border-left: 4px solid {ALARM}; background: #FFF3F2; border-radius: 0 10px 10px 0; padding: 10px 14px; margin-bottom: 10px; }}
 .fp-urgent .o {{ color: {ALARM}; font-weight: 700; font-size: .85rem; }}
 .fp-note {{ color: {SLATE}; font-size: .88rem; }}
-.fp-err {{ border-left: 4px solid {ALARM}; background: #FFF6F7; border-radius: 0 12px 12px 0; padding: 14px 18px; }}
+.fp-err {{ border-left: 4px solid {ALARM}; background: #FFF3F2; border-radius: 0 12px 12px 0; padding: 14px 18px; }}
 .fp-err b {{ color: {ALARM}; display: block; font-size: 1.05rem; margin-bottom: 4px; }}
-.fp-preview {{ border: 1px dashed #B9C9C6; border-radius: 18px; padding: 16px; margin: 14px 0 16px; background: #FCFBF8; }}
+.fp-preview {{ border: 1px dashed #B5ADA2; border-radius: 6px; padding: 16px; margin: 14px 0 16px; background: #FCFBF8; }}
 .fp-preview .tag {{ color: {SLATE}; font-weight: 700; font-size: .85rem; }}
 .fp-mini {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }}
-.fp-mini span {{ background: {PAPER}; border: 1px solid #E3E8EF; border-radius: 999px; padding: 4px 12px; font-size: .85rem; color: {INK}; }}
-.gw-foot {{ margin-top: 40px; padding-top: 16px; border-top: 1px solid #E3E8E7; color: {SLATE}; font-size: .85rem; }}
-.gw-foot a {{ color: {TEAL} !important; }}
+.fp-mini span {{ background: {PAPER}; border: 1px solid #D9D2C7; border-radius: 2px; padding: 4px 12px; font-size: .85rem; color: {INK}; }}
+.gw-foot {{ margin-top: 40px; padding-top: 16px; border-top: 3px solid {INK}; color: {SLATE}; font-size: .85rem; }}
+.gw-foot a {{ color: {ROSSO} !important; }}
 @media (max-width: 760px) {{ .fp-steps {{ grid-template-columns: 1fr; }} .gw-hero {{ padding: 30px 24px; }}
   .gw-hero h1 {{ font-size: 2.1rem; }} .gw-hero .art {{ display: none; }} .gw-links {{ display: none; }} }}
 </style>""", unsafe_allow_html=True)
@@ -98,22 +112,21 @@ def show_error(msg, fix=""):
 
 
 # ---------------------------------------------------------------- header
-st.markdown(f"""<div class="gw-bar"><div class="gw-brand">{logo(38)}<span>gripew<span class="dot">ı</span>se</span></div>
+st.markdown(f"""<div class="gw-bar"><div class="gw-brand">{logo(38)}<span>Gripewise</span></div>
 <div class="gw-links"><a href="https://gripewise.vercel.app" target="_blank">Website</a><a href="https://rohandhall.substack.com" target="_blank">Newsletter</a></div></div>
-<div class="gw-hero"><div class="art"><svg width="360" height="300" viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg">
-<g fill="#C9D3D1"><rect x="40" y="40" width="70" height="44" rx="20"/><rect x="250" y="20" width="60" height="38" rx="18"/>
-<rect x="10" y="150" width="56" height="34" rx="16"/><rect x="270" y="210" width="74" height="44" rx="20"/><rect x="120" y="240" width="50" height="30" rx="14"/></g>
-<rect x="200" y="96" width="70" height="42" rx="18" fill="{TEAL}"/><rect x="70" y="100" width="54" height="34" rx="15" fill="{INK}"/>
-<rect x="120" y="140" width="150" height="96" rx="34" fill="{HIGHLIGHT}"/><path d="M160 228 L146 268 L190 236 Z" fill="{HIGHLIGHT}"/></svg></div>
-<div class="eyebrow">AI review insights for consumer apps</div>
-<h1>Hundreds of reviews. <mark>One fix.</mark></h1>
-<p>Gripewise reads every app review, ranks problems by how often and how badly they hurt, and flags where the app breaks its own promises, so you know exactly what to fix first.</p>
+<div class="gw-hero"><div class="art"><svg width="300" height="250" viewBox="0 0 320 267" xmlns="http://www.w3.org/2000/svg">
+<path d="M277,40 282,38 283,40 283,44 278,44ZM306,24 306,32 300,46 290,60 277,76 255,96 246,101 226,110 212,114 194,116 172,116 170,115 149,114 146,114 142,117 137,117 131,114 120,111 91,107 72,102 61,102 56,104 44,118 36,136 34,147 36,154 38,160 38,173 36,184 34,188 30,194 26,204 26,214 30,230 35,241 42,248 43,254 41,256 27,255 20,250 19,240 17,234 14,212 14,193 16,170 24,136 26,126 32,115 38,106 42,96 46,92 70,96 90,98 113,98 125,101 140,101 153,99 168,99 182,102 200,101 210,96 214,91 217,86 217,70 212,58 211,52 212,50 222,41 258,16 266,13 272,14 273,15 271,23 270,34 274,38 274,44 280,48 284,48 286,45 286,40 284,36 284,31 282,28 282,26 284,24 289,22 300,22ZM308,22 300,18 290,18 282,20 278,26 275,26 274,22 276,18 276,13 274,11 271,10 266,10 256,13 221,37 208,50 208,58 214,74 214,85 210,92 205,96 200,98 186,98 168,96 154,96 141,98 124,98 106,94 80,94 46,88 43,90 40,94 36,104 32,108 24,125 20,138 14,167 10,194 10,212 14,234 16,240 16,252 22,256 32,259 42,259 46,254 46,248 38,238 32,226 30,214 30,204 32,196 38,188 42,176 42,160 38,147 39,136 44,123 56,108 61,106 69,106 88,110 124,116 137,120 142,120 148,117 156,117 172,120 194,120 212,117 229,112 244,106 259,97 268,89 284,73 298,56 310,34 310,26Z" fill="{INK}" fill-rule="evenodd"/><circle cx="277" cy="32" r="8" fill="{TEAL}"/></svg>
+<div style="text-align:right;font:700 .62rem 'JetBrains Mono',monospace;letter-spacing:.2em;color:#5A5A63">CIRCUIT DE MONACO</div>
+<div style="text-align:right;font:italic 800 1rem 'Barlow Condensed',sans-serif;color:{INK}">MONACO GRAND PRIX</div></div>
+<div class="eyebrow">▶ Your race engineer for app reviews</div>
+<h1>Hundreds of reviews. <mark>One call.</mark></h1>
+<p>Gripewise reads every app review, ranks problems by how often and how badly they hurt, and flags where the app breaks its own promises. Then it makes one call: what to fix first.</p>
 <div class="chips"><span>Fix-first ranking</span><span>Urgent case routing</span><span>Promise vs. reality</span><span>Competitor comparison</span></div>
 </div>""", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- sidebar inputs
 with st.sidebar:
-    st.markdown(f"<div class='gw-brand' style='font-size:1.2rem;margin-bottom:8px'>{logo(28)}<span>gripew<span class='dot'>ı</span>se</span></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='gw-brand' style='font-size:1.2rem;margin-bottom:8px'>{logo(28)}<span>Gripewise</span></div>", unsafe_allow_html=True)
     st.header("Your reviews")
     source = st.radio("Which reviews should Gripewise read?",
                       ["Sample: PrizePicks vs. Underdog (Oct 2026)", "Upload my own CSV"],
@@ -196,9 +209,9 @@ res = cache.get(st.session_state.get("key")) if st.session_state.get("key") == k
 
 if res is None:
     st.markdown("""<div class="fp-steps">
-      <div class="fp-step"><b>1. Choose reviews</b><span>Use the sample, or upload a CSV of your own app’s reviews.</span></div>
-      <div class="fp-step"><b>2. Press Analyze reviews</b><span>Gripewise reads every review, sorts it by where customers get stuck, and double-checks unsure calls.</span></div>
-      <div class="fp-step"><b>3. Get one clear answer</b><span>The problem to fix first, with real quotes, urgent cases and who should own them.</span></div>
+      <div class="fp-step"><b>Lap 1 · Choose reviews</b><span>Use the sample, or upload a CSV of your own app’s reviews.</span></div>
+      <div class="fp-step"><b>Lap 2 · Press Analyze</b><span>Gripewise reads every review, sorts it by where customers get stuck, and double-checks unsure calls.</span></div>
+      <div class="fp-step"><b>Lap 3 · Get the call</b><span>The problem to fix first, with real quotes, urgent cases and who should own them.</span></div>
     </div>""", unsafe_allow_html=True)
     if reviews is None:
         st.info("Upload a CSV in the left panel to begin, or switch back to the sample.")
@@ -208,7 +221,7 @@ if res is None:
                   on_click=lambda: st.session_state.update(run_now=True))
         st.caption("Takes about 1–2 minutes. You can change the app, competitor or number of reviews in the left panel first.")
         st.markdown("""<div class="fp-preview"><div class="tag">Example of what you will get</div>
-          <div class="fp-fix" style="margin:8px 0 0"><div class="lbl">Fix this first</div><div class="ttl">Withdrawals slow or blocked</div>
+          <div class="fp-fix" style="margin:8px 0 0"><div class="lbl">▶ Team radio · Box this lap · Fix this first</div><div class="ttl">Withdrawals slow or blocked</div>
           <div class="why">The top complaint by volume and severity: customers cannot get their money out, and many say they are leaving.</div>
           <div class="step"><b>Next step:</b> Audit the withdrawal queue and tell waiting customers how long it will take.</div></div>
           <div class="fp-mini"><span>Top 5 problems with real quotes</span><span>Urgent cases and who owns them</span><span>Brand promise vs. reality</span><span>You vs. a competitor</span><span>Tests to run next week</span></div>
@@ -223,7 +236,7 @@ if res is None:
 stats, rep, audit, table = res["stats"], res["report"], res["audit"], res["table"]
 mine = stats["mine"]
 ff = rep["fix_first"]
-st.markdown(f"""<div class="fp-fix"><div class="lbl">Fix this first</div><div class="ttl">{esc(ff.get('title'))}</div>
+st.markdown(f"""<div class="fp-fix"><div class="lbl">▶ Team radio · Box this lap · Fix this first</div><div class="ttl">{esc(ff.get('title'))}</div>
 <div class="why">{esc(ff.get('why'))}</div><div class="step"><b>Next step:</b> {esc(ff.get('first_step'))}</div></div>""",
             unsafe_allow_html=True)
 st.markdown(f"**{esc(rep.get('headline'))}**")
@@ -241,7 +254,7 @@ with tabs[0]:
     st.markdown('<p class="fp-head">Ranked by how many people it hurts, how badly, and how likely they are to leave</p>', unsafe_allow_html=True)
     for i, p in enumerate(stats["pains"], 1):
         quotes = "".join(f"<div class='q'>“{esc(q)}”</div>" for q in p["quotes"][:2])
-        st.markdown(f"<div class='fp-pain'><div class='t'>{i}. {esc(p['label'])}</div>"
+        st.markdown(f"<div class='fp-pain{' p1' if i == 1 else ''}'><div class='t'>P{i} · {esc(p['label'])}</div>"
                     f"<div class='m'>{p['reviews']} reviews · severity {p['avg_severity']}/5 · {esc(p['stage'])} · owner: {esc(p['owner'])}</div>{quotes}</div>",
                     unsafe_allow_html=True)
     chart = pd.DataFrame({stats["my_app"]: mine["neg_by_stage"]}, index=fc.STAGES)
@@ -249,7 +262,7 @@ with tabs[0]:
         chart[stats["competitor"]] = pd.Series(stats["comp"]["neg_by_stage"])
     chart.index = [fc.STAGE_LABEL[s] for s in chart.index]
     st.markdown('<p class="fp-head">Where customers get stuck (% of each app’s reviews that are negative)</p>', unsafe_allow_html=True)
-    st.bar_chart(chart, horizontal=True, stack=False, color=[TEAL, AMBER][:len(chart.columns)])
+    st.bar_chart(chart, horizontal=True, stack=False, color=[TEAL, INK][:len(chart.columns)])
 
 with tabs[1]:
     if not stats["urgent"]:
